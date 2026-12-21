@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>京大 工学部・農学部 傾斜配点シミュレーター</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --primary: #1a365d;
+      --primary-grad-end: #234e70;
+      --primary-light: #2b6cb0;
+      --sec-bar: #0f766e;
+      --badge-bg: #e0f2fe;
+      --badge-text: #0369a1;
+      --focus-ring: rgba(43, 108, 176, 0.16);
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+      --success: #16a34a;
+    }
+    body.theme-nogaku {
+      --primary: #1b4332;
+      --primary-grad-end: #2d6a4f;
+      --primary-light: #15803d;
+      --sec-bar: #15803d;
+      --badge-bg: #dcfce7;
+      --badge-text: #166534;
+      --focus-ring: rgba(45, 106, 79, 0.16);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-grad-end));
+      color: #fff;
+      padding: 18px 16px;
+      text-align: center;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+      transition: background 0.2s ease;
+    }
+    header h1 {
+      margin: 0 0 4px;
+      font-size: 1.3rem;
+      letter-spacing: 0.03em;
+    }
+    header p {
+      margin: 0;
+      font-size: 0.84rem;
+      opacity: 0.92;
+    }
+    .container {
+      max-width: 960px;
+      margin: 18px auto 40px;
+      padding: 0 14px;
+    }
+
+    /* 学部切替タブ */
+    .track-bar {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+    .track-tabs {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      width: 100%;
+      max-width: 520px;
+      background: #e2e8f0;
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
+    }
+    .track-tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.92rem;
+      font-weight: 700;
+      padding: 9px 12px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .track-tab .tab-sub {
+      font-size: 0.75rem;
+      font-weight: 600;
+      opacity: 0.88;
+      font-variant-numeric: tabular-nums;
+    }
+    .track-tab.active {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.22);
+    }
+
+    /* サマリーカード */
+    .summary-card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 16px 20px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+      border: 1px solid var(--border);
+      margin-bottom: 18px;
+      position: sticky;
+      top: 10px;
+      z-index: 10;
+    }
+    .summary-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+    }
+    .total-score {
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: var(--primary);
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+    }
+    .total-max {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-left: 4px;
+    }
+    .rate-badge {
+      display: inline-block;
+      background: var(--badge-bg);
+      color: var(--badge-text);
+      font-weight: 700;
+      font-size: 0.92rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-left: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+    .faculty-badge {
+      display: inline-block;
+      background: #f1f5f9;
+      color: var(--primary);
+      border: 1px solid var(--border);
+      font-weight: 700;
+      font-size: 0.78rem;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+    .subtotals {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 0.86rem;
+      color: var(--muted);
+      margin-top: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+    .subtotals strong {
+      color: var(--text);
+    }
+    .progress-bar {
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 12px;
+      display: flex;
+    }
+    .bar-ct { background: #3b82f6; transition: width 0.2s ease; }
+    .bar-sec { background: var(--sec-bar); transition: width 0.2s ease; }
+
+    .target-row {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.86rem;
+    }
+    .target-row input {
+      width: 86px;
+      padding: 5px 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.9rem;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .diff-text { font-weight: 700; font-variant-numeric: tabular-nums; }
+    .diff-ok { color: var(--success); }
+    .diff-ng { color: var(--danger); }
+
+    /* 入力カード */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+      border: 1px solid var(--border);
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1.04rem;
+      color: var(--primary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #edf2f7;
+      padding-bottom: 8px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .card h2 span {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .field {
+      display: grid;
+      grid-template-columns: 1fr 86px 90px;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 0;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .field:last-of-type { border-bottom: none; }
+    .field label {
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    .field .meta {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 400;
+    }
+    .input-wrap input {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.94rem;
+      text-align: right;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .input-wrap input:focus {
+      outline: none;
+      border-color: var(--primary-light);
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+    .weighted {
+      text-align: right;
+      font-weight: 700;
+      color: var(--primary-light);
+      font-size: 0.94rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .weighted small {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 400;
+    }
+    .subtotal-row {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 2px solid #edf2f7;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--primary);
+      font-variant-numeric: tabular-nums;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .shared-hint {
+      margin-top: 10px;
+      padding: 8px 10px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    /* 最低点一覧カード */
+    .cutoff-card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+      border: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+    .cutoff-card h2 {
+      margin: 0 0 10px;
+      font-size: 1.04rem;
+      color: var(--primary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #edf2f7;
+      padding-bottom: 8px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .cutoff-card h2 span {
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--muted);
+    }
+    .notice-banner {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      color: #166534;
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 0.8rem;
+      margin-bottom: 12px;
+      line-height: 1.5;
+    }
+    .table-wrap {
+      overflow-x: auto;
+    }
+    table.cutoff-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      font-variant-numeric: tabular-nums;
+    }
+    table.cutoff-table th,
+    table.cutoff-table td {
+      padding: 9px 10px;
+      border-bottom: 1px solid #f1f5f9;
+      text-align: right;
+      white-space: nowrap;
+    }
+    table.cutoff-table th:first-child,
+    table.cutoff-table td:first-child {
+      text-align: left;
+    }
+    table.cutoff-table th {
+      background: #f8fafc;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    table.cutoff-table tbody tr:hover {
+      background: #f8fafc;
+    }
+    .dept-name {
+      font-weight: 700;
+      color: var(--text);
+    }
+    .score-btn {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 0.84rem;
+      padding: 3px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+    }
+    .score-btn:hover {
+      background: var(--badge-bg);
+      border-color: var(--primary-light);
+    }
+    .badge-pass {
+      display: inline-block;
+      background: #dcfce7;
+      color: #15803d;
+      font-weight: 700;
+      font-size: 0.76rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    .badge-short {
+      display: inline-block;
+      background: #fee2e2;
+      color: #b91c1c;
+      font-weight: 700;
+      font-size: 0.76rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    .dept-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 12px;
+    }
+    .dept-chip {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .actions {
+      margin-top: 16px;
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 8px 15px;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-reset {
+      background: #e2e8f0;
+      color: #334155;
+    }
+    .btn-reset:hover { background: #cbd5e1; }
+    .note {
+      margin-top: 14px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.6;
+    }
+    .hidden { display: none; }
+    @media (max-width: 480px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1 id="headerTitle">京都大学 工学部 傾斜配点シミュレーター</h1>
+    <p id="headerSub">共通テスト（素点1000 → 225点）＋ 二次試験（素点650 → 800点）＝ 合計1025点満点</p>
+  </header>
+
+  <main class="container">
+    <!-- 学部切り替えタブ -->
+    <div class="track-bar">
+      <div class="track-tabs" role="tablist" aria-label="学部切り替え">
+        <button type="button" class="track-tab active" data-faculty="kogaku" role="tab" aria-selected="true">
+          <span>工学部（1025点）</span>
+          <span class="tab-sub" id="tabScore_kogaku">0.00点（0.0%）</span>
+        </button>
+        <button type="button" class="track-tab" data-faculty="nogaku" role="tab" aria-selected="false">
+          <span>農学部（1050点）</span>
+          <span class="tab-sub" id="tabScore_nogaku">0.00点（0.0%）</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- サマリー -->
+    <section class="summary-card">
+      <div class="summary-top">
+        <div>
+          <span class="total-score" id="totalScore">0.00</span>
+          <span class="total-max" id="totalMax">/ 1025</span>
+          <span class="rate-badge" id="totalRate">0.0%</span>
+          <span class="faculty-badge" id="facultyBadge">工学部</span>
+        </div>
+        <div class="subtotals">
+          <div>共テ傾斜: <strong id="ctTotal">0.00</strong> / <span id="ctMaxTop">225</span>（素点 <span id="rawCtTotal">0</span>/1000）</div>
+          <div>二次傾斜: <strong id="secTotal">0.00</strong> / <span id="secMaxTop">800</span>（素点 <span id="rawSecTotal">0</span>/650）</div>
+        </div>
+      </div>
+
+      <div class="progress-bar" aria-label="得点バランス">
+        <div class="bar-ct" id="barCt" style="width: 0%"></div>
+        <div class="bar-sec" id="barSec" style="width: 0%"></div>
+      </div>
+
+      <div class="target-row">
+        <label for="targetScore">目標点:</label>
+        <input type="number" id="targetScore" min="0" max="1025" step="any" value="615.33" />
+        <span>点</span>
+        <span class="diff-text" id="targetDiff"></span>
+      </div>
+    </section>
+
+    <!-- 素点入力（工学部・農学部で共通共有） -->
+    <div class="grid">
+      <!-- 共通テスト -->
+      <section class="card">
+        <h2>共通テスト <span id="ctCardSub">素点1000 → 傾斜225点</span></h2>
+
+        <div class="field">
+          <label for="ct_jp">国語<span class="meta" id="meta_ct_jp">素点 / 200（×0.125 → 25点）</span></label>
+          <div class="input-wrap"><input type="number" id="ct_jp" min="0" max="200" step="any" placeholder="0" /></div>
+          <div class="weighted" id="w_ct_jp">0.00<small>/ 25</small></div>
+        </div>
+
+        <div class="field">
+          <label for="ct_soc">地歴・公民（1科目）<span class="meta" id="meta_ct_soc">素点 / 100（×0.5 → 50点）</span></label>
+          <div class="input-wrap"><input type="number" id="ct_soc" min="0" max="100" step="any" placeholder="0" /></div>
+          <div class="weighted" id="w_ct_soc">0.00<small>/ 50</small></div>
+        </div>
+
+        <div class="field">
+          <label for="ct_m1">数学Ⅰ・A<span class="meta" id="meta_ct_m1">素点 / 100（×0.125 → 12.5点）</span></label>
+          <div class="input-wrap"><input type="number" id="ct_m1" min="0" max="100" step="any" placeholder="0" /></div>
+          <div class="weighted" id="w_ct_m1">0.00<small>/ 12.5</small></div>
+        </div>
+
+        <div class="field">
+          <label for="ct_m2">数学Ⅱ・B・C<span class="meta" id="meta_ct_m2">素点 / 100（×0.125 → 12.5点）</span></label>
+          <div class="input-wrap"><input type="number" id="ct_m2" min="0" max="100" step="any" placeholder="0" /></div>
+          <div class="weighted" id="w_ct_m2">0.00<small>/ 12.5</small></div>
+        </div>
+
+        <div class="field">
+          <label for="ct_s1">理科①（専門）<span class="meta" id="meta_ct_s1">素点 / 100（×0.125 → 12.5点）</span></label>
+          <div class="input-wrap"><input type="number" id="ct_s1" min="0" max="100" step="any" placeholder="0" /></div>
+          <div class="weighted" id="w_ct_s1">0.00<small>/ 12.5</small></div>
+        </div>
+
+        <div class="field">
+          <label for="ct_s2">理科②（専門）<span class="meta" id="meta_ct_s2">素点 / 100（×0.125 → 12.5点）</span></label>
+          <div class="input-wrap"><input type="number" id="ct_s2" min="0" max="100" step="any" placeholder="0" /></div>
+          <div class="weighted" id="w_ct_s2">0.00<small>/ 12.5</small></div>
+        </div>
+
+        <div class="field">
+          <label for="ct_eng_r">英語（リーディング）<span class="meta" id="meta_ct_eng_r">素点 / 100（×0.25 → 25点）</span></label>
+          <div class="input-wrap"><input type="number" id="ct_eng_r" min="0" max="100" step="any" placeholder="0" /></div>
+          <div class="weighted" id="w_ct_eng_r">0.00<small>/ 25</small></div>
+        </div>
+
+        <div class="field">
+          <label for="ct_eng_l">英語（リスニング）<span class="meta" id="meta_ct_eng_l">素点 / 100（×0.25 → 25点）</span></label>
+          <div class="input-wrap"><input type="number" id="ct_eng_l" min="0" max="100" step="any" placeholder="0" /></div>
+          <div class="weighted" id="w_ct_eng_l">0.00<small>/ 25</small></div>
+        </div>
+
+        <div class="field">
+          <label for="ct_info">情報Ⅰ<span class="meta" id="meta_ct_info">素点 / 100（×0.5 → 50点）</span></label>
+          <div class="input-wrap"><input type="number" id="ct_info" min="0" max="100" step="any" placeholder="0" /></div>
+          <div class="weighted" id="w_ct_info">0.00<small>/ 50</small></div>
+        </div>
+
+        <div class="subtotal-row">
+          <span>共テ小計（素点 <span id="ctRawSub">0</span>/1000・<span id="ctRawRate">0.0%</span>）</span>
+          <span><span id="ctWeightedSub">0.00</span> / <span id="ctMaxSub">225</span></span>
+        </div>
+      </section>
+
+      <!-- 二次試験 -->
+      <section class="card">
+        <h2>二次試験（個別学力検査） <span id="secCardSub">素点650 → 傾斜800点</span></h2>
+
+        <div class="field">
+          <label for="sec_jp">国語（理系問題）<span class="meta" id="meta_sec_jp">素点 / 100（×1.0 → 100点）</span></label>
+          <div class="input-wrap"><input type="number" id="sec_jp" min="0" max="100" step="any" placeholder="0" /></div>
+          <div class="weighted" id="w_sec_jp">0.00<small>/ 100</small></div>
+        </div>
+
+        <div class="field">
+          <label for="sec_math">数学（理系）<span class="meta" id="meta_sec_math">素点 / 200（×1.25 → 250点）</span></label>
+          <div class="input-wrap"><input type="number" id="sec_math" min="0" max="200" step="any" placeholder="0" /></div>
+          <div class="weighted" id="w_sec_math">0.00<small>/ 250</small></div>
+        </div>
+
+        <div class="field">
+          <label for="sec_sci1">理科①（物理/化学/生物）<span class="meta" id="meta_sec_sci1">素点 / 100（×1.25 → 125点）</span></label>
+          <div class="input-wrap"><input type="number" id="sec_sci1" min="0" max="100" step="any" placeholder="0" /></div>
+          <div class="weighted" id="w_sec_sci1">0.00<small>/ 125</small></div>
+        </div>
+
+        <div class="field">
+          <label for="sec_sci2">理科②（物理/化学/生物）<span class="meta" id="meta_sec_sci2">素点 / 100（×1.25 → 125点）</span></label>
+          <div class="input-wrap"><input type="number" id="sec_sci2" min="0" max="100" step="any" placeholder="0" /></div>
+          <div class="weighted" id="w_sec_sci2">0.00<small>/ 125</small></div>
+        </div>
+
+        <div class="field">
+          <label for="sec_eng">外国語（英語）<span class="meta" id="meta_sec_eng">素点 / 150（×4/3 → 200点）</span></label>
+          <div class="input-wrap"><input type="number" id="sec_eng" min="0" max="150" step="any" placeholder="0" /></div>
+          <div class="weighted" id="w_sec_eng">0.00<small>/ 200</small></div>
+        </div>
+
+        <div class="subtotal-row">
+          <span>二次小計（素点 <span id="secRawSub">0</span>/650・<span id="secRawRate">0.0%</span>）</span>
+          <span><span id="secWeightedSub">0.00</span> / <span id="secMaxSub">800</span></span>
+        </div>
+
+        <div class="shared-hint">
+          ※入力した素点は工学部・農学部で共通して保持されるため、上部タブを切り替えるだけで同じ素点の両学部換算を即座に比較できます。
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn btn-reset" id="resetBtn">入力をリセット</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- 工学部 全6学科 合格最低点一覧 -->
+    <section class="cutoff-card" id="cutoffKogaku">
+      <h2>工学部 全6学科 合格最低点・現在得点との差 <span>※点数クリックで目標点にセット</span></h2>
+      <div class="table-wrap">
+        <table class="cutoff-table">
+          <thead>
+            <tr>
+              <th>学科</th>
+              <th>2026 最低点</th>
+              <th>2026 差分</th>
+              <th>2025 最低点</th>
+              <th>2025 差分</th>
+            </tr>
+          </thead>
+          <tbody id="kogakuDeptBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 農学部 合格最低点・全6学科案内 -->
+    <section class="cutoff-card hidden" id="cutoffNogaku">
+      <h2>農学部 合格最低点・現在得点との差 <span>※点数クリックで目標点にセット</span></h2>
+      <div class="notice-banner">
+        京都大学農学部は、全6学科で配点・科目が共通（第1〜第6志望まで選択可）のため、公式の合格最低点は<strong>学科別には公表されておらず、農学部全体で1つのみ公表</strong>されています。
+      </div>
+      <div class="table-wrap">
+        <table class="cutoff-table">
+          <thead>
+            <tr>
+              <th>年度</th>
+              <th>合格最低点</th>
+              <th>最低点との差</th>
+              <th>合格者平均</th>
+              <th>平均点との差</th>
+              <th>最高点</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="dept-name">2026年度（令和8年度）</td>
+              <td><button type="button" class="score-btn" data-score="629.98">629.98</button>（60.0%）</td>
+              <td id="diff_no_26_min"></td>
+              <td><button type="button" class="score-btn" data-score="675.58">675.58</button>（64.3%）</td>
+              <td id="diff_no_26_avg"></td>
+              <td>787.40</td>
+            </tr>
+            <tr>
+              <td class="dept-name">2025年度（令和7年度）</td>
+              <td><button type="button" class="score-btn" data-score="661.55">661.55</button>（63.0%）</td>
+              <td id="diff_no_25_min"></td>
+              <td><button type="button" class="score-btn" data-score="705.13">705.13</button>（67.2%）</td>
+              <td id="diff_no_25_avg"></td>
+              <td>854.08</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="dept-chips" aria-label="対象6学科">
+        <span class="dept-chip">資源生物科学科</span>
+        <span class="dept-chip">応用生命科学科</span>
+        <span class="dept-chip">地域環境工学科</span>
+        <span class="dept-chip">食料・環境経済学科</span>
+        <span class="dept-chip">森林科学科</span>
+        <span class="dept-chip">食品生物科学科</span>
+      </div>
+    </section>
+
+    <p class="note" id="footerNote"></p>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "kyodai_ko_no_combined_v1";
+    const SCORE_INPUTS = [
+      "ct_jp", "ct_soc", "ct_m1", "ct_m2", "ct_s1", "ct_s2", "ct_eng_r", "ct_eng_l", "ct_info",
+      "sec_jp", "sec_math", "sec_sci1", "sec_sci2", "sec_eng"
+    ];
+
+    const KOGAKU_DEPTS = [
+      { id: "info", name: "情報学科",       min2026: 645.49, min2025: 707.52 },
+      { id: "phys", name: "物理工学科",     min2026: 615.33, min2025: 665.57 },
+      { id: "ee",   name: "電気電子工学科", min2026: 602.15, min2025: 658.61 },
+      { id: "arch", name: "建築学科",       min2026: 596.32, min2025: 648.45 },
+      { id: "geo",  name: "地球工学科",     min2026: 581.20, min2025: 636.90 },
+      { id: "chem", name: "理工化学科",     min2026: 581.15, min2025: 633.82 }
+    ];
+
+    const FACULTIES = {
+      kogaku: {
+        name: "工学部",
+        headerTitle: "京都大学 工学部 傾斜配点シミュレーター",
+        headerSub: "共通テスト（素点1000 → 225点）＋ 二次試験（素点650 → 800点）＝ 合計1025点満点",
+        ctMax: 225,
+        secMax: 800,
+        totalMax: 1025,
+        defaultTarget: "615.33",
+        weights: {
+          ct_jp:    { mult: 0.125, max: 25,   meta: "素点 / 200（×0.125 → 25点）" },
+          ct_soc:   { mult: 0.5,   max: 50,   meta: "素点 / 100（×0.5 → 50点）" },
+          ct_m1:    { mult: 0.125, max: 12.5, meta: "素点 / 100（×0.125 → 12.5点）" },
+          ct_m2:    { mult: 0.125, max: 12.5, meta: "素点 / 100（×0.125 → 12.5点）" },
+          ct_s1:    { mult: 0.125, max: 12.5, meta: "素点 / 100（×0.125 → 12.5点）" },
+          ct_s2:    { mult: 0.125, max: 12.5, meta: "素点 / 100（×0.125 → 12.5点）" },
+          ct_eng_r: { mult: 0.25,  max: 25,   meta: "素点 / 100（×0.25 → 25点・R:L=1:1）" },
+          ct_eng_l: { mult: 0.25,  max: 25,   meta: "素点 / 100（×0.25 → 25点・R:L=1:1）" },
+          ct_info:  { mult: 0.5,   max: 50,   meta: "素点 / 100（×0.5 → 50点）" },
+          sec_jp:   { mult: 1.0,   max: 100,  meta: "素点 / 100（×1.0 → 100点）" },
+          sec_math: { mult: 1.25,  max: 250,  meta: "素点 / 200（×1.25 → 250点）" },
+          sec_sci1: { mult: 1.25,  max: 125,  meta: "素点 / 100（×1.25 → 125点）" },
+          sec_sci2: { mult: 1.25,  max: 125,  meta: "素点 / 100（×1.25 → 125点）" },
+          sec_eng:  { mult: 4 / 3, max: 200,  meta: "素点 / 150（×4/3 → 200点）" }
+        },
+        note: "※京都大学 工学部 一般選抜（前期・2025〜2027年度新課程）の公式配点基準（共テ225点・英語R:L=1:1＋二次800点＝1025点満点）に対応。<br />※入力値と学部別の目標点はブラウザ（localStorage）に自動保存されます。"
+      },
+      nogaku: {
+        name: "農学部",
+        headerTitle: "京都大学 農学部 傾斜配点シミュレーター",
+        headerSub: "共通テスト（素点1000 → 350点）＋ 二次試験（素点650 → 700点）＝ 合計1050点満点",
+        ctMax: 350,
+        secMax: 700,
+        totalMax: 1050,
+        defaultTarget: "629.98",
+        weights: {
+          ct_jp:    { mult: 0.35,  max: 70,   meta: "素点 / 200（×0.35 → 70点）" },
+          ct_soc:   { mult: 1.0,   max: 100,  meta: "素点 / 100（×1.0 → 100点）" },
+          ct_m1:    { mult: 0.25,  max: 25,   meta: "素点 / 100（×0.25 → 25点）" },
+          ct_m2:    { mult: 0.25,  max: 25,   meta: "素点 / 100（×0.25 → 25点）" },
+          ct_s1:    { mult: 0.25,  max: 25,   meta: "素点 / 100（×0.25 → 25点）" },
+          ct_s2:    { mult: 0.25,  max: 25,   meta: "素点 / 100（×0.25 → 25点）" },
+          ct_eng_r: { mult: 0.375, max: 37.5, meta: "素点 / 100（×0.375 → 37.5点・R:L=3:1）" },
+          ct_eng_l: { mult: 0.125, max: 12.5, meta: "素点 / 100（×0.125 → 12.5点・R:L=3:1）" },
+          ct_info:  { mult: 0.3,   max: 30,   meta: "素点 / 100（×0.3 → 30点）" },
+          sec_jp:   { mult: 1.0,   max: 100,  meta: "素点 / 100（×1.0 → 100点）" },
+          sec_math: { mult: 1.0,   max: 200,  meta: "素点 / 200（×1.0 → 200点）" },
+          sec_sci1: { mult: 1.0,   max: 100,  meta: "素点 / 100（×1.0 → 100点）" },
+          sec_sci2: { mult: 1.0,   max: 100,  meta: "素点 / 100（×1.0 → 100点）" },
+          sec_eng:  { mult: 4 / 3, max: 200,  meta: "素点 / 150（×4/3 → 200点）" }
+        },
+        note: "※京都大学 農学部 一般選抜（前期・2025〜2027年度新課程）の公式配点基準（共テ350点・英語R:L=3:1＋二次700点＝1050点満点）に対応。<br />※入力値と学部別の目標点はブラウザ（localStorage）に自動保存されます。"
+      }
+    };
+
+    let activeFaculty = "kogaku";
+    let targets = {
+      kogaku: FACULTIES.kogaku.defaultTarget,
+      nogaku: FACULTIES.nogaku.defaultTarget
+    };
+
+    const getNum = (id) => {
+      const el = document.getElementById(id);
+      if (!el || el.value === "") return 0;
+      const max = parseFloat(el.max);
+      let v = parseFloat(el.value);
+      if (isNaN(v) || v < 0) v = 0;
+      if (!isNaN(max) && v > max) v = max;
+      return v;
+    };
+
+    const fmt = (n) => (Math.round(n * 100) / 100).toFixed(2);
+    const fmtRaw = (n) => (Number.isInteger(n) ? String(n) : (Math.round(n * 100) / 100).toString());
+
+    function diffBadgeHtml(total, cutoff) {
+      const diff = total - cutoff;
+      if (diff >= 0) {
+        return `<span class="badge-pass">+${fmt(diff)}</span>`;
+      }
+      return `<span class="badge-short">-${fmt(Math.abs(diff))}</span>`;
+    }
+
+    function initKogakuTable() {
+      const tbody = document.getElementById("kogakuDeptBody");
+      tbody.innerHTML = "";
+      KOGAKU_DEPTS.forEach(d => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="dept-name">${d.name}</td>
+          <td><button type="button" class="score-btn" data-score="${d.min2026.toFixed(2)}">${d.min2026.toFixed(2)}</button></td>
+          <td id="diff26_${d.id}"></td>
+          <td><button type="button" class="score-btn" data-score="${d.min2025.toFixed(2)}">${d.min2025.toFixed(2)}</button></td>
+          <td id="diff25_${d.id}"></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function bindScoreButtons() {
+      document.querySelectorAll(".score-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.getElementById("targetScore").value = btn.dataset.score;
+          targets[activeFaculty] = btn.dataset.score;
+          calc();
+        });
+      });
+    }
+
+    function computeForFaculty(facKey, rawMap) {
+      const cfg = FACULTIES[facKey];
+      const ctKeys = ["ct_jp", "ct_soc", "ct_m1", "ct_m2", "ct_s1", "ct_s2", "ct_eng_r", "ct_eng_l", "ct_info"];
+      const secKeys = ["sec_jp", "sec_math", "sec_sci1", "sec_sci2", "sec_eng"];
+      let ctTotal = 0;
+      let secTotal = 0;
+      const weighted = {};
+
+      ctKeys.forEach(k => {
+        const w = rawMap[k] * cfg.weights[k].mult;
+        weighted[k] = w;
+        ctTotal += w;
+      });
+      secKeys.forEach(k => {
+        const w = rawMap[k] * cfg.weights[k].mult;
+        weighted[k] = w;
+        secTotal += w;
+      });
+
+      return {
+        ctTotal,
+        secTotal,
+        total: ctTotal + secTotal,
+        weighted
+      };
+    }
+
+    function applyFacultyUI() {
+      const cfg = FACULTIES[activeFaculty];
+      document.body.classList.toggle("theme-nogaku", activeFaculty === "nogaku");
+
+      document.getElementById("headerTitle").textContent = cfg.headerTitle;
+      document.getElementById("headerSub").textContent = cfg.headerSub;
+      document.getElementById("totalMax").textContent = `/ ${cfg.totalMax}`;
+      document.getElementById("facultyBadge").textContent = cfg.name;
+
+      document.getElementById("ctMaxTop").textContent = cfg.ctMax;
+      document.getElementById("secMaxTop").textContent = cfg.secMax;
+      document.getElementById("ctCardSub").textContent = `素点1000 → 傾斜${cfg.ctMax}点`;
+      document.getElementById("secCardSub").textContent = `素点650 → 傾斜${cfg.secMax}点`;
+      document.getElementById("ctMaxSub").textContent = cfg.ctMax;
+      document.getElementById("secMaxSub").textContent = cfg.secMax;
+
+      SCORE_INPUTS.forEach(k => {
+        document.getElementById(`meta_${k}`).textContent = cfg.weights[k].meta;
+      });
+
+      const targetEl = document.getElementById("targetScore");
+      targetEl.max = String(cfg.totalMax);
+      targetEl.value = targets[activeFaculty];
+
+      document.querySelectorAll(".track-tab").forEach(tab => {
+        const isActive = tab.dataset.faculty === activeFaculty;
+        tab.classList.toggle("active", isActive);
+        tab.setAttribute("aria-selected", isActive ? "true" : "false");
+      });
+
+      document.getElementById("cutoffKogaku").classList.toggle("hidden", activeFaculty !== "kogaku");
+      document.getElementById("cutoffNogaku").classList.toggle("hidden", activeFaculty !== "nogaku");
+      document.getElementById("footerNote").innerHTML = cfg.note;
+    }
+
+    function calc() {
+      const rawMap = {};
+      SCORE_INPUTS.forEach(k => {
+        rawMap[k] = getNum(k);
+      });
+
+      const ctKeys = ["ct_jp", "ct_soc", "ct_m1", "ct_m2", "ct_s1", "ct_s2", "ct_eng_r", "ct_eng_l", "ct_info"];
+      const secKeys = ["sec_jp", "sec_math", "sec_sci1", "sec_sci2", "sec_eng"];
+      const rawCtTotal = ctKeys.reduce((acc, k) => acc + rawMap[k], 0);
+      const rawSecTotal = secKeys.reduce((acc, k) => acc + rawMap[k], 0);
+
+      // 両学部の結果を同時計算してタブに反映
+      const resKo = computeForFaculty("kogaku", rawMap);
+      const resNo = computeForFaculty("nogaku", rawMap);
+
+      document.getElementById("tabScore_kogaku").textContent =
+        `${fmt(resKo.total)}点（${((resKo.total / 1025) * 100).toFixed(1)}%）`;
+      document.getElementById("tabScore_nogaku").textContent =
+        `${fmt(resNo.total)}点（${((resNo.total / 1050) * 100).toFixed(1)}%）`;
+
+      // アクティブ学部の表示更新
+      const cfg = FACULTIES[activeFaculty];
+      const activeRes = activeFaculty === "kogaku" ? resKo : resNo;
+      const rate = (activeRes.total / cfg.totalMax) * 100;
+
+      SCORE_INPUTS.forEach(k => {
+        document.getElementById(`w_${k}`).innerHTML =
+          `${fmt(activeRes.weighted[k])}<small>/ ${cfg.weights[k].max}</small>`;
+      });
+
+      document.getElementById("ctTotal").textContent = fmt(activeRes.ctTotal);
+      document.getElementById("secTotal").textContent = fmt(activeRes.secTotal);
+      document.getElementById("rawCtTotal").textContent = fmtRaw(rawCtTotal);
+      document.getElementById("rawSecTotal").textContent = fmtRaw(rawSecTotal);
+
+      document.getElementById("ctRawSub").textContent = fmtRaw(rawCtTotal);
+      document.getElementById("ctRawRate").textContent = `${((rawCtTotal / 1000) * 100).toFixed(1)}%`;
+      document.getElementById("ctWeightedSub").textContent = fmt(activeRes.ctTotal);
+
+      document.getElementById("secRawSub").textContent = fmtRaw(rawSecTotal);
+      document.getElementById("secRawRate").textContent = `${((rawSecTotal / 650) * 100).toFixed(1)}%`;
+      document.getElementById("secWeightedSub").textContent = fmt(activeRes.secTotal);
+
+      document.getElementById("totalScore").textContent = fmt(activeRes.total);
+      document.getElementById("totalRate").textContent = `${rate.toFixed(1)}%`;
+
+      document.getElementById("barCt").style.width = `${(activeRes.ctTotal / cfg.totalMax) * 100}%`;
+      document.getElementById("barSec").style.width = `${(activeRes.secTotal / cfg.totalMax) * 100}%`;
+
+      // 工学部 学科別差分
+      KOGAKU_DEPTS.forEach(d => {
+        document.getElementById(`diff26_${d.id}`).innerHTML = diffBadgeHtml(resKo.total, d.min2026);
+        document.getElementById(`diff25_${d.id}`).innerHTML = diffBadgeHtml(resKo.total, d.min2025);
+      });
+
+      // 農学部 最低点・平均点差分
+      document.getElementById("diff_no_26_min").innerHTML = diffBadgeHtml(resNo.total, 629.98);
+      document.getElementById("diff_no_26_avg").innerHTML = diffBadgeHtml(resNo.total, 675.58);
+      document.getElementById("diff_no_25_min").innerHTML = diffBadgeHtml(resNo.total, 661.55);
+      document.getElementById("diff_no_25_avg").innerHTML = diffBadgeHtml(resNo.total, 705.13);
+
+      // 目標点比較
+      const targetEl = document.getElementById("targetScore");
+      targets[activeFaculty] = targetEl.value;
+      const target = getNum("targetScore");
+      const diff = activeRes.total - target;
+      const diffEl = document.getElementById("targetDiff");
+      if (diff >= 0) {
+        diffEl.textContent = `目標まで +${fmt(diff)}点（達成）`;
+        diffEl.className = "diff-text diff-ok";
+      } else {
+        diffEl.textContent = `目標まであと ${fmt(Math.abs(diff))}点`;
+        diffEl.className = "diff-text diff-ng";
+      }
+
+      saveState();
+    }
+
+    function saveState() {
+      const scores = {};
+      SCORE_INPUTS.forEach(k => {
+        scores[k] = document.getElementById(k).value;
+      });
+      const data = { activeFaculty, targets, scores };
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (data.activeFaculty && FACULTIES[data.activeFaculty]) {
+          activeFaculty = data.activeFaculty;
+        }
+        if (data.targets) {
+          if (data.targets.kogaku !== undefined) targets.kogaku = data.targets.kogaku;
+          if (data.targets.nogaku !== undefined) targets.nogaku = data.targets.nogaku;
+        }
+        if (data.scores) {
+          SCORE_INPUTS.forEach(k => {
+            if (data.scores[k] !== undefined) document.getElementById(k).value = data.scores[k];
+          });
+        }
+      } catch (e) {}
+    }
+
+    document.querySelectorAll(".track-tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        const nextFac = tab.dataset.faculty;
+        if (!FACULTIES[nextFac] || nextFac === activeFaculty) return;
+        activeFaculty = nextFac;
+        applyFacultyUI();
+        calc();
+      });
+    });
+
+    SCORE_INPUTS.forEach(k => {
+      document.getElementById(k).addEventListener("input", calc);
+    });
+    document.getElementById("targetScore").addEventListener("input", calc);
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      SCORE_INPUTS.forEach(k => {
+        document.getElementById(k).value = "";
+      });
+      calc();
+    });
+
+    initKogakuTable();
+    bindScoreButtons();
+    loadState();
+    applyFacultyUI();
+    calc();
+  </script>
+</body>
+</html>
